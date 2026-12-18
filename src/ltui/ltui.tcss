@@ -1,0 +1,216 @@
+/* ltui stylesheet — uses theme variables so every Textual theme works. */
+
+.bar {
+    height: auto;
+    padding: 0 1;
+    background: $boost;
+    color: $text;
+}
+
+PagedList {
+    height: 1fr;
+    background: $surface;
+}
+
+PagedList > ListItem {
+    padding: 0 1;
+    border-bottom: hkey $panel;
+}
+
+PagedList > ListItem.-highlight {
+    background: $primary 20%;
+}
+
+PagedList:focus > ListItem.-highlight {
+    background: $primary 35%;
+}
+
+/* ---------------------------------------------------------------- dialogs */
+
+ModalScreen {
+    align: center middle;
+    background: $background 60%;
+}
+
+.dialog {
+    background: $panel;
+    border: thick $primary;
+    padding: 1 2;
+    height: auto;
+    max-height: 90%;
+}
+
+.dialog.small { width: 70; }
+.dialog.menu { width: 56; max-height: 80%; }
+.dialog.menu OptionList { height: auto; max-height: 30; border: none; }
+.dialog.large { width: 90%; height: 90%; }
+.dialog.large > VerticalScroll { height: 1fr; }
+
+.dialog-title {
+    text-style: bold;
+    color: $accent;
+    margin-bottom: 1;
+    width: 100%;
+}
+
+.hint {
+    color: $text-muted;
+    margin-top: 1;
+}
+
+.buttons {
+    height: auto;
+    margin-top: 1;
+}
+.buttons Button { margin-right: 2; }
+
+.row {
+    height: auto;
+}
+.row > Input { width: 1fr; }
+.row > Select { width: 30; }
+
+.form Label {
+    margin-top: 1;
+}
+
+.section {
+    text-style: bold reverse;
+    width: 100%;
+    margin-top: 2;
+    padding: 0 1;
+}
+
+.compose-context {
+    max-height: 10;
+    height: auto;
+    border-left: thick $secondary;
+    padding: 0 1;
+    margin-bottom: 1;
+    background: $boost;
+}
+
+.md-editor {
+    height: 1fr;
+    min-height: 12;
+}
+.md-editor TabbedContent { height: 1fr; }
+.md-editor TabPane { height: 1fr; padding: 0; }
+.md-editor TextArea { height: 1fr; }
+
+.form .md-editor { height: 20; }
+
+/* ------------------------------------------------------------------ login */
+
+LoginScreen Center { height: 1fr; align: center middle; }
+
+#login-box {
+    width: 70;
+    height: auto;
+    border: thick $primary;
+    padding: 1 2;
+    background: $panel;
+}
+
+#register-box {
+    padding: 1 4;
+}
+#register-box Label { margin-top: 1; }
+#answer { height: 8; }
+
+/* ------------------------------------------------------------------- post */
+
+#post-scroll {
+    height: 1fr;
+}
+
+#post-header {
+    height: auto;
+    padding: 1 2;
+    border: tall $panel;
+    background: $surface;
+}
+
+#post-header:focus {
+    border: tall $accent;
+}
+
+.post-title { text-style: bold; color: $text; }
+.post-meta { margin-top: 1; }
+.post-link { margin-top: 1; color: $accent; }
+.post-embed {
+    margin-top: 1;
+    border-left: thick $secondary;
+    padding: 0 1;
+    background: $boost;
+}
+.post-body { margin-top: 1; }
+
+#post-slot { height: auto; }
+
+#comments-bar { margin-top: 1; }
+
+#comments-loading { height: 3; }
+
+CommentTree {
+    height: auto;
+    padding: 0 1 1 1;
+}
+
+.comment {
+    height: auto;
+    padding: 0 1;
+    margin-top: 1;
+}
+
+.comment:focus {
+    background: $primary 25%;
+}
+
+.comment.highlighted {
+    background: $warning 15%;
+}
+
+.more-replies {
+    color: $accent;
+    height: auto;
+    margin-top: 1;
+}
+.more-replies:focus { background: $primary 25%; }
+
+.empty { padding: 1 2; }
+
+/* ----------------------------------------------------------------- search */
+
+#search-row {
+    height: auto;
+    padding: 0 1;
+}
+#search-row Input { width: 1fr; }
+#search-row Select { width: 22; }
+
+#settings {
+    padding: 0 2 2 2;
+}
+#settings Checkbox { margin-top: 1; }
+#settings .row Label { margin-top: 1; }
+#blocks { height: auto; max-height: 15; }
+
+TabbedContent { height: 1fr; }
+TabPane { padding: 0; height: 1fr; }
+
+/* ----------------------------------------------------------------- images */
+
+.post-row { height: auto; }
+.post-row > .post-summary { width: 1fr; }
+.post-row > .thumb { width: 11; height: auto; margin-left: 1; }
+
+.post-image, .comment-image { margin-top: 1; }
+.comment-text { height: auto; }
+.image-hidden {
+    margin-top: 1;
+    color: $warning;
+    text-style: italic;
+}
+.image-viewer Center { height: 1fr; align: center middle; }
+.image-viewer RemoteImage { width: auto; }

@@ -1,0 +1,107 @@
+# ltui
+
+A terminal client for [Lemmy](https://join-lemmy.org), the federated link
+aggregator, built with [Textual](https://textual.textualize.io).
+
+ltui talks to the Lemmy HTTP API (v3, Lemmy 0.19.x) and aims to cover what
+the web interface offers, driven entirely from the keyboard (the mouse works too).
+
+## Features
+
+- **Accounts:** log in (with 2FA), sign up (applications, captcha and email
+  verification included), browse any instance anonymously, keep several
+  accounts and switch between them.
+- **Feeds:** Subscribed / Local / All / Moderated listings, all 19 sort
+  orders, infinite scrolling, read-post dimming, and counts of new comments.
+- **Posts:** link, image and text posts; markdown rendering (spoilers included);
+  create, edit, delete, cross-post, upload images, fetch titles from URLs,
+  NSFW flag and language choice.
+- **Comments:** threaded tree with collapsible threads, sorting, "load more
+  replies" for deep threads, single-thread context view, reply, edit, delete,
+  distinguish, view source.
+- **Interactions:** upvote and downvote, save, hide, mark read or unread,
+  report, block users, communities and instances, copy links, open in a browser.
+- **Communities:** browse, search, subscribe, block, sidebar and moderator
+  list, create and edit (title, description, NSFW, mod-only posting, visibility).
+- **Profiles:** posts, comments, bio and moderated communities; for your own
+  profile, saved, upvoted and downvoted items too.
+- **Inbox:** replies, mentions and private messages; mark read, mark all read,
+  reply, report and delete messages. The header shows your unread count.
+- **Search:** everything, posts, comments, communities, users or URLs, with sort and
+  listing filters. Remote `!community@instance`, `@user@instance` and URLs
+  are federated in through your instance.
+- **Links:** Lemmy links in posts open inside ltui (even links to other
+  instances, resolved through yours). Everything else opens in your browser.
+- **Moderation:** remove and restore, lock, pin to a community or the instance, ban from a
+  community or the site (with duration and content removal), report queues for
+  posts, comments and messages, registration applications (admins), and the modlog.
+- **Settings:** display name, bio, avatar and banner (with upload), email,
+  Matrix ID, NSFW, bots, read posts, scores, default listing and sort,
+  email notifications, bot account, change password, enable or disable 2FA,
+  export and import settings, delete account, manage blocks.
+- **Images:** thumbnails in post lists, post images, and images embedded in posts and comments,
+  drawn right in the terminal with the kitty graphics protocol or sixel (kitty, WezTerm,
+  Konsole, foot, iTerm2, xterm with sixel…). `I` shows a post's image full screen. NSFW
+  images stay hidden until you press `I`, following your blur setting.
+- **Interface:** the command palette (`ctrl+p`), every Textual theme, and context menus on
+  every item (`.`).
+
+## Install
+
+```sh
+pipx install .          # or: uv tool install .
+ltui
+```
+
+For development:
+
+```sh
+uv venv && uv pip install -e ".[dev]"
+.venv/bin/pytest
+```
+
+## Usage
+
+```sh
+ltui                                   # saved account, or the login screen
+ltui -i lemmy.world                    # a given instance (your account there, or anonymous)
+ltui '!linux@lemmy.ml'                 # open a community
+ltui https://lemmy.world/post/123      # open any Lemmy link
+ltui --images always                   # images even without kitty/sixel (half-blocks)
+ltui --images off                      # no images
+```
+
+By default (`auto`), images are drawn only when the terminal supports the kitty
+graphics protocol or sixel. The setting is also in the settings screen (`,`),
+along with an option to turn off thumbnails in lists. Inside tmux, enable
+passthrough (`set -g allow-passthrough on`).
+
+Press `?` in the app for the full keyboard reference. In short:
+
+| key | action |
+|---|---|
+| `j` `k` / arrows | move |
+| `enter` | open |
+| `u` `d` | upvote / downvote |
+| `r` | reply / comment |
+| `s` | save |
+| `o` | open the post's link |
+| `.` | all actions for the focused item |
+| `l` `t` | listing / sort |
+| `n` | new post |
+| `/` `g` `i` | search, go to, inbox |
+| `C` `P` `A` `,` | communities, profile, accounts, settings |
+| `space` | collapse comment thread |
+| `escape` `q` | back |
+
+When writing: `ctrl+s` sends, `ctrl+o` toggles the preview, `ctrl+g` uploads an image.
+
+## Configuration
+
+Accounts and preferences are stored in `~/.config/ltui/config.json` (the
+platform equivalent elsewhere, or `$LTUI_CONFIG`). The file holds your login
+tokens, so it is created readable only by you.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
