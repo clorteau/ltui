@@ -46,6 +46,14 @@ the web interface offers, driven entirely from the keyboard (the mouse works too
 - **Interface:** the command palette (`ctrl+p`), every Textual theme, and context menus on
   every item (`.`).
 
+## Screenshots
+
+<img width="698" height="655" alt="ltui login" src="https://github.com/user-attachments/assets/3da39508-fa2f-4f57-882e-fe6a588c540f" />
+
+<img width="680" height="670" alt="ltui main page" src="https://github.com/user-attachments/assets/18b60d99-f00f-4b40-8295-bdd9cd33e5d1" />
+
+<img width="674" height="668" alt="ltui thread" src="https://github.com/user-attachments/assets/d958e983-1166-44f0-8dec-542ede7e85fe" />
+
 ## Install
 
 ```sh
