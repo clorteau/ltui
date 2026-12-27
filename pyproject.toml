@@ -27,6 +27,7 @@ dependencies = [
     "textual-image>=0.8",
     "pillow>=10",
 ]
+authors = [ { name = "Clem Lorteau", email = "ltui@lorteau.fr"} ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff"]
@@ -34,8 +35,15 @@ dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff"]
 [project.scripts]
 ltui = "ltui.cli:main"
 
+[project.urls]
+"Source code" = "https://forge.lorteau.fr/northernlights/ltui"
+"Source code - alt" = "https://github.com/clorteau/ltui"
+
 [tool.hatch.version]
 path = "src/ltui/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/aur", "/dist"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ltui"]
