@@ -56,6 +56,14 @@ the web interface offers, driven entirely from the keyboard (the mouse works too
 
 ## Install
 
+### Arch Linux
+
+Use your favorite AUR package manager. For instance, with `yay`:
+```sh
+yay ltui
+```
+### From source
+
 ```sh
 pipx install .          # or: uv tool install .
 ltui
