@@ -61,6 +61,30 @@ pipx install .          # or: uv tool install .
 ltui
 ```
 
+### Windows
+
+Download `ltui-<version>-setup.exe` from the
+[releases page](https://github.com/clorteau/ltui/releases) and run it. It needs
+no administrator rights: it installs for your user by default (or for all users
+if you choose so), adds a Start menu entry and, optionally, puts `ltui` on your
+PATH. Python does not need to be installed. The installer is not code-signed,
+so SmartScreen may warn on first run: choose *More info → Run anyway*.
+
+Use [Windows Terminal](https://aka.ms/terminal) (1.22 or later) to see images,
+which it draws with sixel; the legacy console shows none.
+
+To build the installer yourself, on Windows with Python 3.11+ and
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6 or later:
+
+```bat
+python -m pip install . pyinstaller
+python windows\build.py
+```
+
+This writes `dist\ltui-<version>-setup.exe`. The
+[Windows workflow](.github/workflows/windows.yml) does the same on every push,
+and attaches the installer to each published release.
+
 For development:
 
 ```sh
@@ -106,9 +130,10 @@ When writing: `ctrl+s` sends, `ctrl+o` toggles the preview, `ctrl+g` uploads an 
 
 ## Configuration
 
-Accounts and preferences are stored in `~/.config/ltui/config.json` (the
-platform equivalent elsewhere, or `$LTUI_CONFIG`). The file holds your login
-tokens, so it is created readable only by you.
+Accounts and preferences are stored in `~/.config/ltui/config.json`
+(`%LOCALAPPDATA%\ltui\config.json` on Windows, the platform equivalent
+elsewhere, or `$LTUI_CONFIG`). The file holds your login tokens, so it is
+created readable only by you; on Windows your profile folder already is.
 
 ## License
 

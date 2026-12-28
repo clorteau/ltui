@@ -62,7 +62,8 @@ def test_config_roundtrip(tmp_path):
     cfg.upsert_account(Account("https://b.test", "me", "tok2"))
     cfg.upsert_account(Account("https://a.test", "me", "tok3"))  # replaces the first
     cfg.save()
-    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    if os.name == "posix":  # Windows has no Unix modes; the profile dir is per-user
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     loaded = Config.load(path)
     assert [a.token for a in loaded.accounts] == ["tok3", "tok2"]
     assert loaded.active == 0

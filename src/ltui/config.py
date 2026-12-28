@@ -14,7 +14,7 @@ def default_config_path() -> Path:
     env = os.environ.get("LTUI_CONFIG")
     if env:
         return Path(env).expanduser()
-    return Path(user_config_dir("ltui")) / "config.json"
+    return Path(user_config_dir("ltui", appauthor=False)) / "config.json"
 
 
 @dataclass

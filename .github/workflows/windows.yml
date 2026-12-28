@@ -1,0 +1,72 @@
+name: Windows installer
+
+# Builds dist/ltui-<version>-setup.exe on every push and pull request (kept as
+# a workflow artifact), and attaches it to GitHub releases when one is published.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      LTUI_CONFIG: ${{ github.workspace }}\test-config.json
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install ltui and build tools
+        run: python -m pip install --disable-pip-version-check . pyinstaller pytest pytest-asyncio
+
+      - name: Check the release tag matches the version
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          version=$(python -c "import ltui; print(ltui.__version__)")
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::release tag $GITHUB_REF_NAME does not match ltui.__version__ $version"
+            exit 1
+          fi
+
+      - name: Test
+        run: python -m pytest -p no:cacheprovider tests
+
+      - name: Build installer
+        run: python windows/build.py
+
+      - name: Smoke test the bundle
+        run: build\windows\dist\ltui\ltui.exe --version
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ltui-windows-installer
+          path: dist/ltui-*-setup.exe
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ltui-windows-installer
+
+      - name: Attach installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" ltui-*-setup.exe --repo "$GITHUB_REPOSITORY" --clobber

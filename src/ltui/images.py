@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -65,6 +66,9 @@ def init_images(mode: str = "auto") -> ImageSupport:
     if mode == "off":
         support = ImageSupport(False, "none")
         return support
+    # A terminal that ignores the probe makes textual-image log a warning with a
+    # traceback; with logging unconfigured Python would print it on stderr.
+    logging.getLogger("textual_image").addHandler(logging.NullHandler())
     try:
         from textual_image import widget as image_widget  # probes the terminal on import
         from textual_image.renderable import HalfcellImage, SixelImage, TGPImage
