@@ -62,12 +62,21 @@ Use your favorite AUR package manager. For instance, with `yay`:
 ```sh
 yay ltui
 ```
-### From source
+
+### Fedora
+
+Packages for Fedora 45 and later (x86_64 and aarch64) are in the
+[northernlights/ltui](https://copr.fedorainfracloud.org/coprs/northernlights/ltui/)
+COPR repository, which also provides the `python3-textual-image` dependency:
 
 ```sh
-pipx install .          # or: uv tool install .
-ltui
+sudo dnf copr enable northernlights/ltui
+sudo dnf install ltui
 ```
+
+If `dnf copr` is not available, install it with `sudo dnf install dnf5-plugins`.
+Fedora 44 is not supported: its Textual 4.0 crashes on links when paired with
+its Rich 14.
 
 ### Windows
 
@@ -92,6 +101,13 @@ python windows\build.py
 This writes `dist\ltui-<version>-setup.exe`. The
 [Windows workflow](.github/workflows/windows.yml) does the same on every push,
 and attaches the installer to each published release.
+
+### From source
+
+```sh
+pipx install .          # or: uv tool install .
+ltui
+```
 
 For development:
 
