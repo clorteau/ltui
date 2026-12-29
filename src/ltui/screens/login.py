@@ -33,7 +33,7 @@ class LoginScreen(Screen[None]):
                 yield Label("Welcome to ltui", classes="dialog-title")
                 yield Label("A terminal client for Lemmy, the federated link aggregator.", classes="hint")
                 yield Label("Instance")
-                yield Input(self.instance, placeholder="lemmy.ml", id="instance")
+                yield Input(self.instance, placeholder="lemmy.today", id="instance")
                 yield Label("Username or email")
                 yield Input(self.username, id="username")
                 yield Label("Password")
@@ -58,7 +58,7 @@ class LoginScreen(Screen[None]):
         try:
             return normalize_instance(raw)
         except ValueError:
-            self.notify("Enter an instance, e.g. lemmy.ml", severity="error")
+            self.notify("Enter an instance, e.g. lemmy.today", severity="error")
             self.query_one("#instance", Input).focus()
             return None
 
