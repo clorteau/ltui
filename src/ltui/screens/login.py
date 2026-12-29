@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import tempfile
 from pathlib import Path
 
@@ -213,7 +214,9 @@ class RegisterScreen(Screen[None]):
             self.notify("This instance did not send a captcha", severity="warning")
             return
         self.captcha_uuid = ok["uuid"]
-        path = Path(tempfile.gettempdir()) / f"ltui-captcha-{ok['uuid']}.png"
+        # In a snap, /tmp is private to the snap: use a folder the viewer can read.
+        folder = os.environ.get("SNAP_USER_COMMON") or tempfile.gettempdir()
+        path = Path(folder) / f"ltui-captcha-{ok['uuid']}.png"
         path.write_bytes(base64.b64decode(ok["png"]))
         self.app.open_url(path.as_uri())
         self.notify(f"Captcha opened in your viewer ({path})")

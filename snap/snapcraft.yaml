@@ -1,0 +1,45 @@
+name: ltui
+title: ltui
+summary: A terminal user interface client for Lemmy
+description: |
+  ltui is a terminal client for Lemmy, the federated link aggregator. It covers
+  the features of the Lemmy web UI: feeds, communities and users, reading and
+  writing posts and comments, voting, saving, the inbox and private messages,
+  search, moderation and account settings. Images are shown inline in
+  terminals that support the kitty graphics protocol or sixel.
+
+  Settings and accounts are stored in ~/snap/ltui/current/.config/ltui/.
+license: MIT
+website: https://github.com/clorteau/ltui
+source-code: https://github.com/clorteau/ltui
+issues: https://github.com/clorteau/ltui/issues
+contact: ltui@lorteau.fr
+adopt-info: ltui
+
+base: core24
+grade: stable
+confinement: strict
+
+# Pure Python, but Pillow's wheels are per architecture.
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  ltui:
+    command: bin/ltui
+    environment:
+      # The base has no locales: make Python use UTF-8 regardless of $LANG.
+      PYTHONUTF8: "1"
+    plugs:
+      - network # talking to Lemmy instances
+      - home # picking images to upload
+      - desktop # opening links in the browser
+
+parts:
+  ltui:
+    plugin: python
+    source: .
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/ltui/__init__.py)"

@@ -26,6 +26,9 @@ from textual.widgets.option_list import Option
 from ..api import LemmyError
 from ..util import prepare_markdown
 
+# The Select value for "nothing chosen": Select.NULL since Textual 8, Select.BLANK before.
+NO_SELECTION = getattr(Select, "NULL", None) or Select.BLANK
+
 
 class Action(NamedTuple):
     id: str
@@ -298,7 +301,7 @@ class PostFormModal(ModalScreen[dict | None]):
                     yield Checkbox("NSFW", v["nsfw"], id="nsfw")
                     yield Select(
                         [(name, lid) for lid, name in languages],
-                        value=v["language_id"] if v["language_id"] is not None else Select.NULL,
+                        value=v["language_id"] if v["language_id"] is not None else NO_SELECTION,
                         prompt="Language",
                         id="language",
                     )
@@ -346,7 +349,7 @@ class PostFormModal(ModalScreen[dict | None]):
             alt_text=val("alt_text") or None,
             body=self.query_one("#body", MarkdownEditor).text.strip() or None,
             nsfw=self.query_one("#nsfw", Checkbox).value,
-            language_id=None if language is Select.NULL else language,
+            language_id=None if language is NO_SELECTION else language,
         )
         if not result["name"]:
             self.notify("A title is required", severity="error")
