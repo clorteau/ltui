@@ -78,6 +78,25 @@ If `dnf copr` is not available, install it with `sudo dnf install dnf5-plugins`.
 Fedora 44 is not supported: its Textual 4.0 crashes on links when paired with
 its Rich 14.
 
+### Snap
+
+On any Linux distribution with [snapd](https://snapcraft.io/docs/installing-snapd),
+install ltui from the [Snap Store](https://snapcraft.io/ltui):
+
+```sh
+sudo snap install ltui
+```
+
+The snap is confined: it can reach the network, open links in your browser
+and read files in your home folder (to upload images), but not hidden ones. It
+keeps its settings in `~/snap/ltui/current/.config/ltui/config.json` instead of
+`~/.config/ltui/`; to reuse accounts saved by another install of ltui, copy
+that file there.
+
+To build the snap yourself, run `snapcraft pack` at the root of the
+repository, then install the result with
+`sudo snap install --dangerous ltui_*.snap`.
+
 ### Windows
 
 Download `ltui-<version>-setup.exe` from the
@@ -155,9 +174,11 @@ When writing: `ctrl+s` sends, `ctrl+o` toggles the preview, `ctrl+g` uploads an 
 ## Configuration
 
 Accounts and preferences are stored in `~/.config/ltui/config.json`
-(`%LOCALAPPDATA%\ltui\config.json` on Windows, the platform equivalent
-elsewhere, or `$LTUI_CONFIG`). The file holds your login tokens, so it is
-created readable only by you; on Windows your profile folder already is.
+(`%LOCALAPPDATA%\ltui\config.json` on Windows,
+`~/snap/ltui/current/.config/ltui/config.json` for the snap, the platform
+equivalent elsewhere, or `$LTUI_CONFIG`). The file holds your login tokens,
+so it is created readable only by you; on Windows your profile folder already
+is.
 
 ## License
 
