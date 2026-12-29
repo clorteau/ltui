@@ -43,7 +43,7 @@ ltui = "ltui.cli:main"
 path = "src/ltui/__init__.py"
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/.github", "/aur", "/dist", "/rpm", "/snap", "/windows"]
+exclude = ["/.github", "/aur", "/dist", "/rpm", "/snap", "/ubuntu", "/windows"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ltui"]

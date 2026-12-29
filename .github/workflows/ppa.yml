@@ -1,0 +1,152 @@
+name: PPA
+
+# Uploads a release to the Launchpad PPA, which then builds the .deb packages.
+# On a published release (or a manual run naming a tag), it makes sure the
+# release has ltui-<tag>.tar.gz (see release-tarball.yml), builds one source
+# package per Ubuntu release with ubuntu/build-source.sh, using the packaging
+# from the default branch, signs them and uploads them with dput.
+#
+# If ubuntu/debian/changelog has no entry for the tag yet, a "New upstream
+# release" entry <tag>-0ppa1 is added for the build (not committed back).
+#
+# Needs the repository secrets:
+#   PPA_GPG_PRIVATE_KEY  an ASCII-armored secret key registered on the
+#                        Launchpad account that owns the PPA
+#   PPA_GPG_PASSPHRASE   its passphrase (leave unset if it has none)
+# and optionally the repository variable PPA (default ppa:northern-lights/ltui).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload (e.g. 1.0.0)
+        required: true
+      version:
+        description: Debian version to upload instead, e.g. 1.0.0-0ppa2 to re-upload
+        required: false
+        default: ""
+      series:
+        description: Ubuntu releases
+        required: false
+        default: resolute stonking
+      dry_run:
+        description: Build and sign, but do not upload
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ppa
+  cancel-in-progress: false
+
+jobs:
+  tarball:
+    permissions:
+      contents: write # to attach the tarball if the release lacks it
+    uses: ./.github/workflows/release-tarball.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+
+  upload:
+    needs: tarball
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      VERSION_INPUT: ${{ inputs.version }}
+      SERIES: ${{ inputs.series || 'resolute stonking' }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+      PPA: ${{ vars.PPA || 'ppa:northern-lights/ltui' }}
+      LTUI_SHA256: ${{ needs.tarball.outputs.sha256 }}
+    steps:
+      - name: Install tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            ca-certificates curl devscripts dpkg-dev dput gnupg git >/dev/null
+
+      # The packaging comes from the default branch, so fixes made after a
+      # release still apply.
+      - uses: actions/checkout@v7
+
+      - name: Add a changelog entry if needed
+        run: |
+          changelog=ubuntu/debian/changelog
+          top=$(dpkg-parsechangelog -l "$changelog" -S Version)
+          top_upstream=${top%-*}
+          if [ -n "$VERSION_INPUT" ]; then
+            new=$VERSION_INPUT
+            message="Upload $VERSION_INPUT."
+          elif [ "${top_upstream%%+*}" != "$TAG" ]; then
+            new="$TAG-0ppa1"
+            message="New upstream release $TAG."
+          else
+            echo "Using the changelog's entry: $top"
+            exit 0
+          fi
+          upstream=${new%-*}
+          if [ "${upstream%%+*}" != "$TAG" ]; then
+            echo "::error::version $new is not for release $TAG"
+            exit 1
+          fi
+          maintainer=$(sed -n 's/^Maintainer: //p' ubuntu/debian/control)
+          {
+            printf 'ltui (%s) resolute; urgency=medium\n\n  * %s\n\n -- %s  %s\n\n' \
+              "$new" "$message" "$maintainer" "$(date -R)"
+            cat "$changelog"
+          } > "$RUNNER_TEMP/changelog"
+          mv "$RUNNER_TEMP/changelog" "$changelog"
+          head -6 "$changelog"
+
+      - name: Build the source packages
+        run: |
+          # shellcheck disable=SC2086 # SERIES is a list
+          ubuntu/build-source.sh $SERIES | tee "$RUNNER_TEMP/changes"
+
+      - name: Sign the source packages
+        env:
+          PPA_GPG_PRIVATE_KEY: ${{ secrets.PPA_GPG_PRIVATE_KEY }}
+          PPA_GPG_PASSPHRASE: ${{ secrets.PPA_GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$PPA_GPG_PRIVATE_KEY" ]; then
+            echo "::error::the PPA_GPG_PRIVATE_KEY secret is not set"
+            exit 1
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          install -d -m 700 "$GNUPGHOME"
+          printf '%s\n' "$PPA_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          fingerprint=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ { print $10; exit }')
+          printf '%s' "$PPA_GPG_PASSPHRASE" > "$GNUPGHOME/passphrase"
+          # debsign takes a command name: wrap gpg to sign without a prompt.
+          printf '#!/bin/sh\nexec gpg --batch --pinentry-mode loopback --passphrase-file "%s" "$@"\n' \
+            "$GNUPGHOME/passphrase" > "$GNUPGHOME/gpg-batch"
+          chmod 700 "$GNUPGHOME/gpg-batch"
+          while read -r changes; do
+            debsign --re-sign -p"$GNUPGHOME/gpg-batch" -k"$fingerprint" "$changes"
+          done < "$RUNNER_TEMP/changes"
+          rm -f "$GNUPGHOME/passphrase"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ppa-source-packages
+          path: |
+            build/ubuntu/*.dsc
+            build/ubuntu/*.debian.tar.xz
+            build/ubuntu/*_source.changes
+          if-no-files-found: error
+
+      - name: Upload to the PPA
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: not uploading to $PPA"
+            exit 0
+          fi
+          while read -r changes; do
+            dput --no-upload-log "$PPA" "$changes"
+          done < "$RUNNER_TEMP/changes"

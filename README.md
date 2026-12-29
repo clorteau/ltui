@@ -78,6 +78,28 @@ If `dnf copr` is not available, install it with `sudo dnf install dnf5-plugins`.
 Fedora 44 is not supported: its Textual 4.0 crashes on links when paired with
 its Rich 14.
 
+### Ubuntu and Debian
+
+Packages for Ubuntu 26.04 LTS and later are in the
+[northern-lights/ltui](https://launchpad.net/~northern-lights/+archive/ubuntu/ltui)
+PPA:
+
+```sh
+sudo add-apt-repository ppa:northern-lights/ltui
+sudo apt update
+sudo apt install ltui
+```
+
+The package carries its own copies of Textual, Rich and textual-image, which
+are newer than Ubuntu's; they are used by ltui only, and leave the system's
+versions untouched.
+
+On Debian testing, download the Ubuntu 26.04 `.deb` from the PPA's
+[package list](https://launchpad.net/~northern-lights/+archive/ubuntu/ltui/+packages)
+and install it with `sudo apt install ./ltui_*_all.deb`. It is not updated
+automatically: repeat this for new versions. Debian 13 (trixie) is not
+supported: its Pygments is too old for Textual.
+
 ### Snap
 
 On any Linux distribution with [snapd](https://snapcraft.io/docs/installing-snapd),

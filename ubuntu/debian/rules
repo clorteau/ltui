@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+# ltui and the libraries bundled as extra source tarballs (textual/, rich/,
+# textual-image/) are built into wheels, then installed together into the
+# private directory /usr/share/ltui, which /usr/bin/ltui puts first on sys.path.
+
+PRIVATE := /usr/share/ltui
+STAGE := $(CURDIR)/debian/stage
+WHEELS := $(CURDIR)/debian/wheels
+COMPONENTS := . textual rich textual-image
+
+%:
+	dh $@ --with python3
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	set -e; for d in $(COMPONENTS); do \
+	  python3 -m build --wheel --no-isolation --skip-dependency-check --outdir $(WHEELS) $$d; \
+	done
+	python3 debian/install-wheels.py $(STAGE)$(PRIVATE) $(WHEELS)/*.whl
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	mkdir -p debian/test-home
+	HOME=$(CURDIR)/debian/test-home LTUI_CONFIG=$(CURDIR)/debian/test-home/config.json \
+	  PYTHONPATH=$(STAGE)$(PRIVATE) python3 -m pytest -p no:cacheprovider tests
+endif
+
+override_dh_auto_install:
+	mkdir -p debian/ltui$(PRIVATE)
+	cp -a $(STAGE)$(PRIVATE)/. debian/ltui$(PRIVATE)/
+	install -D -m 755 debian/ltui.launcher debian/ltui/usr/bin/ltui
+
+# The bundled libraries' requirements are met inside /usr/share/ltui: do not
+# turn them into dependencies on Ubuntu's older python3-textual and python3-rich.
+override_dh_python3:
+	dh_python3 --no-guessing-deps $(PRIVATE)
+
+override_dh_auto_clean:
+	rm -rf $(STAGE) $(WHEELS) debian/test-home
+	for d in $(COMPONENTS); do rm -rf $$d/build $$d/dist; done

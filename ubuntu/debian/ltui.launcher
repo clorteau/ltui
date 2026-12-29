@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+# Run ltui with its bundled Textual, Rich and textual-image, ahead of any
+# system-wide copies.
+import sys
+
+sys.path.insert(0, "/usr/share/ltui")
+
+from ltui.cli import main  # noqa: E402
+
+sys.exit(main())

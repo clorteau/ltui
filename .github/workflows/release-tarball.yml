@@ -1,0 +1,82 @@
+name: Release tarball
+
+# Called by the AUR and PPA workflows: makes sure the GitHub release has
+# ltui-<tag>.tar.gz (building and attaching it if missing), checks the version
+# inside it, and returns its SHA-256. Runs for the same tag take turns, so two
+# callers never attach two different tarballs.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, the bare version (e.g. 1.0.0)
+        required: true
+        type: string
+    outputs:
+      sha256:
+        description: SHA-256 of ltui-<tag>.tar.gz as attached to the release
+        value: ${{ jobs.tarball.outputs.sha256 }}
+
+jobs:
+  tarball:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to attach the tarball if the release lacks it
+    concurrency:
+      group: release-tarball-${{ inputs.tag }}
+      cancel-in-progress: false
+    outputs:
+      sha256: ${{ steps.asset.outputs.sha256 }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the tag is a version
+        run: |
+          if ! [[ "$TAG" =~ ^[0-9]+(\.[0-9]+)*([a-z]+[0-9]*)?$ ]]; then
+            echo "::error::tag '$TAG' is not a bare version such as 1.0.0"
+            exit 1
+          fi
+
+      - name: Look for the release tarball
+        id: present
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+              | grep -qx "ltui-$TAG.tar.gz"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.present.outputs.found == 'false'
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-python@v7
+        if: steps.present.outputs.found == 'false'
+        with:
+          python-version: "3.14"
+
+      - name: Build and attach the tarball
+        if: steps.present.outputs.found == 'false'
+        run: |
+          python -m pip install --disable-pip-version-check build
+          python -m build --sdist
+          if [ ! -f "dist/ltui-$TAG.tar.gz" ]; then
+            echo "::error::built $(ls dist), not ltui-$TAG.tar.gz: does __version__ match the tag?"
+            exit 1
+          fi
+          gh release upload "$TAG" "dist/ltui-$TAG.tar.gz" --repo "$GITHUB_REPOSITORY"
+
+      - name: Download and check the tarball
+        id: asset
+        run: |
+          mkdir -p "$RUNNER_TEMP/asset" && cd "$RUNNER_TEMP/asset"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "ltui-$TAG.tar.gz" --clobber
+          version=$(tar -xzOf "ltui-$TAG.tar.gz" "ltui-$TAG/PKG-INFO" | sed -n 's/^Version: //p')
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::ltui-$TAG.tar.gz contains version '$version', not $TAG"
+            exit 1
+          fi
+          echo "sha256=$(sha256sum "ltui-$TAG.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
