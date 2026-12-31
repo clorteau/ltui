@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """A user's profile: posts, comments and (for yourself) saved and voted content."""
 
 from __future__ import annotations

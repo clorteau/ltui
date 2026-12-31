@@ -1,4 +1,8 @@
 #!/bin/sh
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 # Build ltui source packages for a Launchpad PPA, one per Ubuntu release.
 #
 # usage: ubuntu/build-source.sh [SERIES...]     (default: resolute stonking)

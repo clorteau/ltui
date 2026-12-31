@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """The ltui application: session state, navigation and global commands."""
 
 from __future__ import annotations

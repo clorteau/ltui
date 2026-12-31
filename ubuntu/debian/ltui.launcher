@@ -1,4 +1,8 @@
 #!/usr/bin/python3
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 # Run ltui with its bundled Textual, Rich and textual-image, ahead of any
 # system-wide copies.
 import sys

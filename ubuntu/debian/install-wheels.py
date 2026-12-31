@@ -1,4 +1,8 @@
 #!/usr/bin/python3
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """Install wheels into one private directory, keeping their metadata.
 
 usage: install-wheels.py TARGET WHEEL...

@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """Inline images, for terminals that can draw them.
 
 Uses textual-image, which speaks the kitty graphics protocol and sixel, and

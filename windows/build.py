@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """Build the Windows installer: a PyInstaller bundle wrapped by Inno Setup.
 
 Run on Windows from the repository root, in a virtual environment:

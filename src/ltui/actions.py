@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """Actions on posts and comments, shared by every widget that shows one.
 
 A widget mixing in ``PostActions`` keeps the post view in ``self.pv`` and

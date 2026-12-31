@@ -8,7 +8,7 @@ Comment:
  this release of Ubuntu packages versions too old for ltui, or none.
 
 Files: *
-Copyright: 2026 the ltui contributors
+Copyright: 2026 Clem Lorteau
 License: Expat
 
 Files: textual/*

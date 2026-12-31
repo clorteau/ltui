@@ -1,3 +1,7 @@
+# ltui - a terminal client for Lemmy
+# Copyright (c) 2026 Clem Lorteau <ltui@lorteau.fr>
+# SPDX-License-Identifier: MIT
+
 """Async client for the Lemmy HTTP API (v3, Lemmy 0.19.x)."""
 
 from __future__ import annotations
