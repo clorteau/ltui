@@ -282,7 +282,7 @@ class RemoteImage(Widget):
     async def _load(self) -> None:
         cache: ImageCache = self.app.images  # type: ignore[attr-defined]
         image = await cache.get(self.url, self.max_px)
-        if not self.is_mounted:
+        if not self.is_attached:  # is_mounted stays True after removal
             return
         status = self.query_one(".image-status", Static)
         if image is None or support.widget_cls is None:

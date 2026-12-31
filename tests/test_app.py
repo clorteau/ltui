@@ -200,3 +200,33 @@ async def test_escape_discards_draft(tmp_path, server):
         await pilot.press("y")
         await wait_for(pilot, lambda: isinstance(app.screen, FeedScreen))
         assert not server.calls("comment")
+
+
+async def test_closing_screen_mid_load_does_not_crash():
+    """Leaving a list while its page is loading used to raise NoScreen."""
+    import asyncio
+
+    from textual.app import App
+    from textual.screen import Screen
+
+    async def slow(page):
+        await asyncio.sleep(1)
+        return []
+
+    class ListScreen(Screen):
+        def compose(self):
+            yield PagedList(slow)
+
+        def on_mount(self):
+            self.query_one(PagedList).load_more()
+
+    class Host(App):
+        def on_mount(self):
+            self.push_screen(ListScreen())
+
+    app = Host()
+    async with app.run_test() as pilot:
+        await wait_for(pilot, lambda: app.screen.query(PagedList) and app.screen.query_one(PagedList).loading)
+        app.pop_screen()
+        await pilot.pause(0.2)
+    assert app.return_code in (None, 0)

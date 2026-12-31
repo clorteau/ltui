@@ -94,8 +94,9 @@ class PagedList(ListView):
             return
         finally:
             if generation == self._generation:
-                self.loading = False
                 self._loading = False
+                if self.is_attached:  # the list may be gone (screen closed mid-load)
+                    self.loading = False
         if generation != self._generation:
             return  # a reload happened meanwhile; drop stale results
         self.page += 1
