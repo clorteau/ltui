@@ -104,3 +104,88 @@ def test_comment_order():
     ordered = [c["comment"]["id"] for c in CommentTree.order(comments)]
     # Depth-first, server order kept among siblings, orphans become roots.
     assert ordered == [1, 3, 4, 2, 5]
+
+
+def test_browser_command(monkeypatch):
+    from ltui import browser
+
+    installed = {"w3m", "lynx"}
+    monkeypatch.setattr(
+        browser.shutil, "which", lambda name: f"/usr/bin/{name}" if name in installed else None
+    )
+    url = "https://example.com/a?b=c"
+    # auto: the first known browser, with its image options for this terminal
+    assert browser.browser_command("auto", url, "kitty") == [
+        "w3m", "-o", "auto_image=TRUE", "-o", "inline_img_protocol=4", url,
+    ]  # fmt: skip
+    assert browser.browser_command("auto", url, "none") == ["w3m", url]
+    # sixel needs img2sixel
+    assert browser.browser_command("auto", url, "sixel") == ["w3m", url]
+    installed.add("img2sixel")
+    assert browser.browser_command("w3m", url, "sixel")[-2] == "inline_img_protocol=1"
+    # commands, with or without {url}; options given by hand are kept as they are
+    assert browser.browser_command("lynx -accept_all_cookies", url) == ["lynx", "-accept_all_cookies", url]
+    assert browser.browser_command("my-browser --open {url} --new", url) == [
+        "my-browser",
+        "--open",
+        url,
+        "--new",
+    ]
+    assert browser.browser_command("system", url) is None
+    installed.clear()
+    assert browser.browser_command("auto", url) is None  # nothing installed: system browser
+
+
+def test_browser_only_gets_web_urls():
+    from ltui import browser
+
+    # Links come from other people's posts: nothing that a browser could take as an option.
+    for url in ["--renderer-cmd-prefix=sh", "-o x", "file:///etc/passwd", "javascript:alert(1)", "https://"]:
+        assert browser.browser_command("w3m", url) is None, url
+    assert browser.browser_command("w3m", "http://example.com") == ["w3m", "http://example.com"]
+
+
+FAKE_BROWSER = r"""
+import os, signal, tty
+signal.signal(signal.SIGTERM, signal.SIG_IGN)  # make the relay insist
+tty.setraw(0)
+os.write(1, b"READY\r\n")
+while True:
+    os.write(1, b"GOT:" + os.read(0, 100) + b"\r\n")
+"""
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the relay needs a Unix pseudo-terminal")
+def test_relay_passes_keys_and_ctrl_q_closes():
+    import pty
+    import select
+    import sys
+    import time
+
+    relay = (
+        "import sys; from ltui.browser import run_relayed; "
+        f"print('CLOSED', run_relayed(sys.executable, [sys.executable, '-c', {FAKE_BROWSER!r}]))"
+    )
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(sys.executable, [sys.executable, "-c", relay])
+    out = b""
+
+    def expect(marker: bytes) -> None:
+        nonlocal out
+        deadline = time.monotonic() + 20
+        while marker not in out:
+            assert time.monotonic() < deadline, f"no {marker!r} in {out!r}"
+            if select.select([fd], [], [], 0.2)[0]:
+                try:
+                    out += os.read(fd, 4096)
+                except OSError:
+                    break
+
+    expect(b"READY")
+    os.write(fd, b"q")  # an ordinary key: the browser gets it
+    expect(b"GOT:q")
+    os.write(fd, b"\x11")  # ctrl+q: closes the browser, even one ignoring SIGTERM
+    expect(b"CLOSED True")
+    os.waitpid(pid, 0)
+    os.close(fd)

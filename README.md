@@ -31,7 +31,9 @@ the web interface offers, driven entirely from the keyboard (the mouse works too
   listing filters. Remote `!community@instance`, `@user@instance` and URLs
   are federated in through your instance.
 - **Links:** Lemmy links in posts open inside ltui (even links to other
-  instances, resolved through yours). Everything else opens in your browser.
+  instances, resolved through yours). Web links open in a terminal browser right
+  where you are, images included with Carbonyl or w3m, and `ctrl+q` brings you
+  back. Without one installed, they open in your system browser.
 - **Moderation:** remove and restore, lock, pin to a community or the instance, ban from a
   community or the site (with duration and content removal), report queues for
   posts, comments and messages, registration applications (admins), and the modlog.
@@ -172,6 +174,18 @@ By default (`auto`), images are drawn only when the terminal supports the kitty
 graphics protocol or sixel. The setting is also in the settings screen (`,`),
 along with an option to turn off thumbnails in lists. Inside tmux, enable
 passthrough (`set -g allow-passthrough on`).
+
+Web links open in a terminal browser when one is installed: ltui steps aside
+and the browser takes over the terminal. `ctrl+q` closes it, whichever browser
+it is, and brings you back where you were; every other key goes
+to the browser. (On Windows, quit the browser the usual way instead.)
+It looks for [Carbonyl](https://github.com/fathyb/carbonyl) (Chromium in the
+terminal, images included), then w3m (shown with kitty or sixel images when the
+terminal has them), elinks, lynx and links, and otherwise uses your system
+browser. Pick one in the settings screen, or set `link_browser` in the
+configuration file to `system` or to any command (`{url}` marks where the link
+goes, otherwise it is added at the end). `ltui --browser system` does the same
+for one run.
 
 Press `?` in the app for the full keyboard reference. In short:
 

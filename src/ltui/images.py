@@ -327,4 +327,4 @@ class ImageModal(ModalScreen[None]):
                 )
 
     def action_open(self) -> None:
-        self.app.open_url(unproxy(self.url) or self.url)
+        self.app.open_external(unproxy(self.url) or self.url)  # type: ignore[attr-defined]

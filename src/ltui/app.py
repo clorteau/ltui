@@ -7,16 +7,19 @@
 from __future__ import annotations
 
 import re
+import shutil
+import signal
+import subprocess
 from collections.abc import Awaitable, Iterable
 from typing import Any, TypeVar
 from urllib.parse import urlparse
 
 from textual import work
-from textual.app import App, SystemCommand
+from textual.app import App, SuspendNotSupported, SystemCommand
 from textual.binding import Binding
 from textual.screen import Screen
 
-from . import __version__
+from . import __version__, browser, images
 from .api import LemmyClient, LemmyError, normalize_instance
 from .config import Account, Config
 from .images import ImageCache
@@ -125,6 +128,7 @@ class LemmyApp(App[None]):
         target: str | None = None,
         instance: str | None = None,
         transport: Any = None,
+        browser: str | None = None,
     ) -> None:
         super().__init__()
         self.config = config
@@ -132,6 +136,7 @@ class LemmyApp(App[None]):
         self.images = ImageCache(transport)
         self.target = target
         self.instance_override = instance
+        self.browser_override = browser  # --browser: this run only
         self.client: LemmyClient | None = None
         self.site: JSON = {}
         self.unread = 0
@@ -279,6 +284,69 @@ class LemmyApp(App[None]):
 
     def is_subscribed(self, community_id: int) -> bool:
         return any(f["community"]["id"] == community_id for f in (self.my_user or {}).get("follows", []))
+
+    # ---------------------------------------------------------------- links
+
+    def open_url(self, url: str, *, new_tab: bool = True) -> None:
+        """Open a web link in the terminal browser, if there is one, else the system's."""
+        setting = self.browser_override or self.config.link_browser
+        command = browser.browser_command(setting, url, images.support.protocol)
+        if command is None or not self._run_in_terminal(command):
+            self.open_external(url, new_tab=new_tab)
+
+    def open_external(self, url: str, *, new_tab: bool = True) -> None:
+        """Open a URL with the system's browser or viewer."""
+        super().open_url(url, new_tab=new_tab)
+
+    def _run_in_terminal(self, command: list[str]) -> bool:
+        """Run a program full screen in ltui's terminal; False if it could not start.
+
+        On Unix it runs behind a relay, so that ctrl+q closes any browser.
+        """
+        if browser.can_relay():
+            path = shutil.which(command[0])
+            if path is None:
+                self.notify(f"Could not start {command[0]}: not found", severity="error")
+                return False
+            failure: OSError | None = None
+            try:
+                with self.suspend():
+                    try:  # an exception here would leave the app suspended
+                        browser.run_relayed(
+                            path, command, clear_kitty_images=images.support.protocol == "kitty"
+                        )
+                    except OSError as exc:
+                        failure = exc
+            except SuspendNotSupported:
+                return False
+            if failure is not None:
+                self.notify(f"Could not run {command[0]}: {failure.strerror or failure}", severity="error")
+                return False
+            return True
+        error: OSError | None = None
+        try:
+            with self.suspend():
+                try:
+                    process = subprocess.Popen(command)
+                except OSError as exc:
+                    error = exc
+                else:
+                    # ctrl+c belongs to the browser now: don't let it kill ltui too.
+                    try:
+                        previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+                    except ValueError:  # not in the main thread
+                        previous = None
+                    try:
+                        process.wait()
+                    finally:
+                        if previous is not None:
+                            signal.signal(signal.SIGINT, previous)
+        except SuspendNotSupported:
+            return False
+        if error is not None:
+            self.notify(f"Could not start {command[0]}: {error.strerror or error}", severity="error")
+            return False
+        return True
 
     def web_url(self, path: str) -> str:
         assert self.client is not None

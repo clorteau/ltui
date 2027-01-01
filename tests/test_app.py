@@ -234,3 +234,31 @@ async def test_closing_screen_mid_load_does_not_crash():
         app.pop_screen()
         await pilot.pause(0.2)
     assert app.return_code in (None, 0)
+
+
+async def test_links_open_in_terminal_browser(tmp_path, server, monkeypatch):
+    app = make_app(tmp_path, server)
+    app.config.link_browser = "w3m"
+    ran, external = [], []
+    monkeypatch.setattr(app, "_run_in_terminal", lambda command: ran.append(command) or True)
+    monkeypatch.setattr(app, "open_external", lambda url, new_tab=True: external.append(url))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await wait_for(pilot, lambda: len(feed_items(app)) == 3)
+        app.open_url("https://example.com/article")
+        assert ran == [["w3m", "https://example.com/article"]] and not external
+        app.open_url("mailto:someone@example.com")  # not for a web browser
+        assert external == ["mailto:someone@example.com"]
+        app.config.link_browser = "system"
+        app.open_url("https://example.com/other")
+        assert external[-1] == "https://example.com/other" and len(ran) == 1
+
+
+async def test_terminal_browser_falls_back_when_it_cannot_run(tmp_path, server, monkeypatch):
+    app = make_app(tmp_path, server)
+    app.config.link_browser = "/nonexistent/browser"
+    external = []
+    monkeypatch.setattr(app, "open_external", lambda url, new_tab=True: external.append(url))
+    async with app.run_test(size=(120, 40)) as pilot:
+        await wait_for(pilot, lambda: len(feed_items(app)) == 3)
+        app.open_url("https://example.com/")  # the test driver can't suspend
+        assert external == ["https://example.com/"]

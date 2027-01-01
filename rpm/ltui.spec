@@ -11,6 +11,8 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 BuildRequires:  python3dist(pytest)
 BuildRequires:  python3dist(pytest-asyncio)
+# To open links in the terminal (w3m shows images).
+Suggests:       w3m
 
 %description
 ltui is a terminal user interface client for Lemmy, the federated link

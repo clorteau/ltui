@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, ListItem, ListView, Select, Static
 
-from .. import images
+from .. import browser, images
 from ..api import COMMENT_SORTS, LISTING_TYPES, POST_SORTS
 from ..util import full_ref
 from .base import BaseScreen
@@ -82,6 +83,19 @@ class SettingsScreen(BaseScreen):
                 classes="hint",
             )
             yield Checkbox("Show thumbnails in post lists", app.config.thumbnails, id="app-thumbnails")
+            with Horizontal(classes="row"):
+                yield Label("Open web links in ")
+                yield Select(
+                    self._browser_choices(),
+                    value=app.config.link_browser,
+                    allow_blank=False,
+                    id="app-browser",
+                )
+            yield Label(
+                "A terminal browser opens in place of ltui: ctrl+q closes it and brings you back. Carbonyl and w3m "
+                "show images. Any other command can be set as link_browser in the configuration file.",
+                classes="hint",
+            )
             yield Label("Change the colour theme with ctrl+p → “Theme”.", classes="hint")
             if app.logged_in:
                 yield from self._account_fields()
@@ -171,6 +185,23 @@ class SettingsScreen(BaseScreen):
     @on(Select.Changed, "#app-images")
     def _images(self, event: Select.Changed) -> None:
         self.lapp.config.images = str(event.value)
+        self.lapp.config.save()
+
+    def _browser_choices(self) -> list[tuple[str, str]]:
+        found = browser.find_browser()
+        choices = [
+            (f"auto: {found}" if found else "auto: no terminal browser found", "auto"),
+            ("the system browser", "system"),
+        ]
+        choices += [(name, name) for name in browser.KNOWN if shutil.which(name)]
+        current = self.lapp.config.link_browser
+        if current not in {value for _, value in choices}:
+            choices.append((current, current))  # a custom command from the config file
+        return choices
+
+    @on(Select.Changed, "#app-browser")
+    def _browser(self, event: Select.Changed) -> None:
+        self.lapp.config.link_browser = str(event.value)
         self.lapp.config.save()
 
     @on(Checkbox.Changed, "#app-thumbnails")

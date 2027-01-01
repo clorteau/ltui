@@ -16,6 +16,11 @@ depends=(
   'python-textual'
   'python-textual-image'
 )
+optdepends=(
+  'w3m: open links in the terminal, with images'
+  'elinks: open links in the terminal'
+  'lynx: open links in the terminal'
+)
 makedepends=(
   'python-build'
   'python-hatchling'

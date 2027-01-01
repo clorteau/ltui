@@ -222,7 +222,7 @@ class RegisterScreen(Screen[None]):
         folder = os.environ.get("SNAP_USER_COMMON") or tempfile.gettempdir()
         path = Path(folder) / f"ltui-captcha-{ok['uuid']}.png"
         path.write_bytes(base64.b64decode(ok["png"]))
-        self.app.open_url(path.as_uri())
+        self.app.open_external(path.as_uri())  # type: ignore[attr-defined]
         self.notify(f"Captcha opened in your viewer ({path})")
         self.query_one("#captcha-answer", Input).focus()
 

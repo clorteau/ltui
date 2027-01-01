@@ -17,6 +17,9 @@ pkgbase = ltui
 	depends = python-rich
 	depends = python-textual
 	depends = python-textual-image
+	optdepends = w3m: open links in the terminal, with images
+	optdepends = elinks: open links in the terminal
+	optdepends = lynx: open links in the terminal
 	source = ltui-1.0.1.tar.gz::https://github.com/clorteau/ltui/releases/download/1.0.1/ltui-1.0.1.tar.gz
 	sha256sums = 4069d15318f26e89cb761eb454c1d5b890441ee1ed59195fe65466d2b9c1a667
 

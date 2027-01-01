@@ -46,6 +46,7 @@ class Config:
     images: str = "auto"  # auto | always | off
     thumbnails: bool = True
     image_rows: int = 24
+    link_browser: str = "auto"  # auto | system | a command (see browser.py)
     path: Path = field(default_factory=default_config_path, repr=False)
 
     # ---------------------------------------------------------------- I/O

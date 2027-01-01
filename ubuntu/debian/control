@@ -39,6 +39,7 @@ Depends:
  python3-linkify-it,
  python3-pygments (>= 2.19.2),
  python3-typing-extensions (>= 4.4),
+Suggests: w3m | elinks | lynx
 Description: terminal user interface client for Lemmy
  ltui is a terminal client for Lemmy, the federated link aggregator. It
  covers the features of the Lemmy web UI: feeds, communities and users,

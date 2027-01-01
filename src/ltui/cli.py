@@ -39,6 +39,12 @@ def main(argv: list[str] | None = None) -> None:
         choices=["auto", "always", "off"],
         help="inline images: auto (kitty/sixel terminals), always (also half-blocks), off",
     )
+    parser.add_argument(
+        "--browser",
+        metavar="COMMAND",
+        help="how to open web links for this run: auto (a terminal browser if one is installed), "
+        "system, or a command such as 'w3m' or 'lynx {url}'",
+    )
     parser.add_argument("-V", "--version", action="version", version=f"ltui {__version__}")
     args = parser.parse_args(argv)
 
@@ -49,7 +55,7 @@ def main(argv: list[str] | None = None) -> None:
     from .images import init_images
 
     init_images(args.images or config.images)
-    LemmyApp(config, target=args.target, instance=args.instance).run()
+    LemmyApp(config, target=args.target, instance=args.instance, browser=args.browser).run()
 
 
 if __name__ == "__main__":
