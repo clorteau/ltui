@@ -5,7 +5,7 @@
 
 # Build ltui source packages for a Launchpad PPA, one per Ubuntu release.
 #
-# usage: ubuntu/build-source.sh [SERIES...]     (default: resolute stonking)
+# usage: ubuntu/build-source.sh [SERIES...]     (default: resolute stonking tenacious)
 #
 # Needs curl, sha256sum, dpkg-source and dpkg-genchanges (the dpkg package on
 # Ubuntu, Debian and Arch). Writes to build/ubuntu/; then sign and upload:
@@ -66,7 +66,7 @@ fetch "ltui_$UPSTREAM.orig-textual.tar.gz" "$TEXTUAL_URL" "$TEXTUAL_SHA256"
 fetch "ltui_$UPSTREAM.orig-rich.tar.gz" "$RICH_URL" "$RICH_SHA256"
 fetch "ltui_$UPSTREAM.orig-textual-image.tar.gz" "$TEXTUAL_IMAGE_URL" "$TEXTUAL_IMAGE_SHA256"
 
-for series in ${*:-resolute stonking}; do
+for series in ${*:-resolute stonking tenacious}; do
     release=$(ubuntu_version "$series")
     tree="$OUT/ltui-$UPSTREAM"
     rm -rf "$tree"

@@ -30,7 +30,7 @@ on:
       series:
         description: Ubuntu releases
         required: false
-        default: resolute stonking
+        default: resolute stonking tenacious
       dry_run:
         description: Build, sign and check with dput --simulate, but do not upload
         type: boolean
@@ -58,7 +58,7 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       VERSION_INPUT: ${{ inputs.version }}
-      SERIES: ${{ inputs.series || 'resolute stonking' }}
+      SERIES: ${{ inputs.series || 'resolute stonking tenacious' }}
       DRY_RUN: ${{ inputs.dry_run || false }}
       PPA: ${{ vars.PPA || 'ppa:northern-lights/ltui' }}
       LTUI_SHA256: ${{ needs.tarball.outputs.sha256 }}
