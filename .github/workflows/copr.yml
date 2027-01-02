@@ -1,0 +1,125 @@
+name: COPR
+
+# Builds ltui in the Fedora COPR repository. On a published release (or a
+# manual run naming a tag), it makes sure the release has ltui-<tag>.tar.gz
+# (see release-tarball.yml), builds a source RPM from rpm/ltui.spec on the
+# default branch and submits it with copr-cli, which waits for COPR to build
+# it for the project's Fedora releases.
+#
+# If the spec's Version is not the tag yet, the build sets it (Release 1) and
+# adds a "New upstream release" changelog entry (not committed back).
+#
+# Needs the repository secret:
+#   COPR_CONFIG  the contents of ~/.config/copr, as shown (with a fresh token)
+#                at https://copr.fedorainfracloud.org/api/ while logged in.
+#                COPR tokens expire after 180 days: update the secret then.
+# and optionally the repository variable COPR_PROJECT (default
+# northernlights/ltui).
+#
+# python-textual-image, which ltui needs, is not rebuilt here: it changes
+# rarely; upload its SRPM by hand when it does.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build (e.g. 1.1.0)
+        required: true
+      release:
+        description: RPM Release number instead, e.g. 2 to rebuild with packaging fixes
+        required: false
+        default: ""
+      dry_run:
+        description: Build the source RPM, but do not submit it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copr
+  cancel-in-progress: false
+
+jobs:
+  tarball:
+    permissions:
+      contents: write # to attach the tarball if the release lacks it
+    uses: ./.github/workflows/release-tarball.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+
+  build:
+    needs: tarball
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    timeout-minutes: 90
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      RELEASE_INPUT: ${{ inputs.release }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+      COPR_PROJECT: ${{ vars.COPR_PROJECT || 'northernlights/ltui' }}
+      SHA256: ${{ needs.tarball.outputs.sha256 }}
+    steps:
+      - name: Install tools
+        run: dnf install -y -q copr-cli rpm-build rpmdevtools git-core >/dev/null
+
+      # The packaging comes from the default branch, so fixes made after a
+      # release still apply.
+      - uses: actions/checkout@v7
+
+      - name: Set the version
+        run: |
+          spec=rpm/ltui.spec
+          case "$RELEASE_INPUT" in
+            "" | [1-9] | [1-9][0-9]) ;;
+            *) echo "::error::release must be a number, not '$RELEASE_INPUT'"; exit 1 ;;
+          esac
+          version=$(rpmspec -q --srpm --qf '%{version}' "$spec")
+          # Who signs the changelog: the author of its latest entry.
+          packager=$(sed -n '/^%changelog/{n;s/^\* [A-Z][a-z]* [A-Z][a-z]* [0-9]* [0-9]* \(.*\) - .*$/\1/p;q}' "$spec")
+          if [ "$version" != "$TAG" ]; then
+            rpmdev-bumpspec -n "$TAG" -c "New upstream release $TAG" -u "$packager" "$spec"
+          fi
+          if [ -n "$RELEASE_INPUT" ]; then
+            sed -i "s/^Release:\( *\)[0-9]*%{?dist}/Release:\1$RELEASE_INPUT%{?dist}/" "$spec"
+            if ! grep -q "^\* .* - $TAG-$RELEASE_INPUT\$" "$spec"; then
+              sed -i "/^%changelog/a * $(LC_ALL=C date '+%a %b %d %Y') $packager - $TAG-$RELEASE_INPUT\n- Rebuild with packaging changes\n" "$spec"
+            fi
+          fi
+          rpmspec -q --srpm --qf 'Building %{name}-%{version}-%{release}\n' "$spec"
+          sed -n '/^%changelog/,/^$/p' "$spec"
+          [ "$(rpmspec -q --srpm --qf '%{version}' "$spec")" = "$TAG" ]
+
+      - name: Build the source RPM
+        run: |
+          sources=$RUNNER_TEMP/sources
+          mkdir -p "$sources" "$RUNNER_TEMP/srpm"
+          curl -fsSL -o "$sources/ltui-$TAG.tar.gz" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/ltui-$TAG.tar.gz"
+          echo "$SHA256  $sources/ltui-$TAG.tar.gz" | sha256sum -c
+          rpmbuild -bs --define "dist %{nil}" \
+            --define "_sourcedir $sources" --define "_srcrpmdir $RUNNER_TEMP/srpm" \
+            rpm/ltui.spec
+          ls "$RUNNER_TEMP"/srpm/*.src.rpm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ltui-${{ env.TAG }}-srpm
+          path: ${{ runner.temp }}/srpm/*.src.rpm
+
+      - name: Submit to COPR
+        if: env.DRY_RUN != 'true'
+        env:
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: |
+          if [ -z "$COPR_CONFIG" ]; then
+            echo "::error::the COPR_CONFIG secret is not set"
+            exit 1
+          fi
+          install -d -m 700 ~/.config
+          (umask 077 && printf '%s\n' "$COPR_CONFIG" > ~/.config/copr)
+          # Waits for the build, and fails if it fails on any Fedora release.
+          copr-cli build "$COPR_PROJECT" "$RUNNER_TEMP"/srpm/*.src.rpm
