@@ -58,9 +58,8 @@ the web interface offers, driven entirely from the keyboard (the mouse works too
 
 ## Install
 
-Each [release](https://github.com/clorteau/ltui/releases) also carries its
-packages as files: the Arch package, the Fedora RPMs, the Ubuntu `.deb`s, the
-snaps, the Windows installer, the wheel and the source tarball. Installing
+Each [release](https://github.com/clorteau/ltui/releases) carries its
+packages: Arch, Fedora, Ubuntu, snaps, Windows installer, Python wheel and source tarball. Installing
 through the repositories below keeps ltui up to date.
 
 ### Arch Linux
