@@ -1,5 +1,5 @@
 Name:           ltui
-Version:        1.0.1
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        A terminal user interface client for Lemmy
 
@@ -52,6 +52,9 @@ export LTUI_CONFIG="$PWD/test-config.json"
 
 
 %changelog
+* Fri Jan 01 2027 Clem Lorteau <ltui@lorteau.fr> - 1.1.0-1
+- Open web links in a terminal browser, with ctrl+q to return to ltui
+
 * Thu Dec 31 2026 Clem Lorteau <ltui@lorteau.fr> - 1.0.1-1
 - Fix a crash when leaving a list while it is still loading
 

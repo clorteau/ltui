@@ -15,7 +15,7 @@
 #
 # The version comes from debian/changelog; ltui's tarball is the GitHub release
 # of that version (without any +bundleN suffix). Its SHA-256 is pinned below
-# for 1.0.1; for other versions pass it as LTUI_SHA256=... (the CI workflow
+# for 1.1.0; for other versions pass it as LTUI_SHA256=... (the CI workflow
 # does).
 #
 # Textual, Rich and textual-image are bundled as extra source tarballs
@@ -39,8 +39,8 @@ VERSION=$(dpkg-parsechangelog -l "$HERE/debian/changelog" -S Version)
 UPSTREAM=${VERSION%-*}
 LTUI_VERSION=${UPSTREAM%%+*}
 LTUI_URL=https://github.com/clorteau/ltui/releases/download/$LTUI_VERSION/ltui-$LTUI_VERSION.tar.gz
-if [ "$LTUI_VERSION" = 1.0.1 ]; then
-    LTUI_SHA256=${LTUI_SHA256:-4069d15318f26e89cb761eb454c1d5b890441ee1ed59195fe65466d2b9c1a667}
+if [ "$LTUI_VERSION" = 1.1.0 ]; then
+    LTUI_SHA256=${LTUI_SHA256:-579190870013927ca7bef1a20c3457057534f7d1ff94c18a3e602bdb648de948}
 fi
 : "${LTUI_SHA256:?set LTUI_SHA256 to the SHA-256 of ltui-$LTUI_VERSION.tar.gz}"
 
