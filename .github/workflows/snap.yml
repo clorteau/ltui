@@ -1,0 +1,115 @@
+name: Snap
+
+# Promotes a release's snaps from edge to stable. The Snap Store builds ltui
+# itself, from the GitHub repository linked to the snap, and puts every build
+# on latest/edge. On a published release (or a manual run naming a tag), this
+# waits until latest/edge has a build of that version for every architecture
+# in snap/snapcraft.yaml, then releases those revisions to the chosen channel.
+#
+# The store knows a build's version, not its commit: edge holds the latest
+# build of main, so commits pushed after the release, before the store built
+# them, are in it too until the version is bumped.
+#
+# Needs the repository secret:
+#   SNAPCRAFT_STORE_CREDENTIALS  from, on a machine logged in to the store:
+#     snapcraft export-login --snaps=ltui --channels=stable,candidate,beta \
+#       --acls=package_access,package_release --expires=<date> -
+#   (they last until the date given; make new ones before then).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose snaps to promote (e.g. 1.1.0)
+        required: true
+      channel:
+        description: Channel to release to
+        type: choice
+        options: [stable, candidate, beta]
+        default: stable
+      dry_run:
+        description: Find the revisions, but do not release them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snap
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      CHANNEL: ${{ inputs.channel || 'stable' }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+      SNAP: ltui
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the credentials
+        if: env.DRY_RUN != 'true'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::error::the SNAPCRAFT_STORE_CREDENTIALS secret is not set"
+            exit 1
+          fi
+
+      - name: Wait for the builds on edge
+        run: |
+          case "$TAG" in
+            [0-9]*.[0-9]*) ;;
+            *) echo "::error::tag '$TAG' is not a bare version such as 1.1.0"; exit 1 ;;
+          esac
+          # The architectures under "platforms:" in snapcraft.yaml.
+          archs=$(awk '/^platforms:/ { on = 1; next } on && /^[^ #]/ { on = 0 }
+                       on && /^  [a-z0-9]+:/ { sub(/^  /, ""); sub(/:.*/, ""); printf "%s ", $0 }' snap/snapcraft.yaml)
+          [ -n "$archs" ] || { echo "::error::no platforms in snap/snapcraft.yaml"; exit 1; }
+          echo "Waiting for $SNAP $TAG on latest/edge for: $archs"
+          deadline=$(( $(date +%s) + 120 * 60 ))
+          while :; do
+            # One line per architecture on latest/edge: "arch version revision".
+            edge=$(curl -fsS -H 'Snap-Device-Series: 16' \
+                "https://api.snapcraft.io/v2/snaps/info/$SNAP?fields=version,revision" |
+              jq -r '."channel-map"[] | select(.channel.track == "latest" and .channel.risk == "edge")
+                     | "\(.channel.architecture) \(.version) \(.revision)"') || edge=
+            : > "$RUNNER_TEMP/revisions"
+            missing=
+            for arch in $archs; do
+              line=$(printf '%s\n' "$edge" | awk -v a="$arch" '$1 == a')
+              if [ "$(printf '%s' "$line" | awk '{ print $2 }')" = "$TAG" ]; then
+                printf '%s\n' "$line" >> "$RUNNER_TEMP/revisions"
+              else
+                missing="$missing $arch (edge has: ${line:-nothing})"
+              fi
+            done
+            [ -z "$missing" ] && break
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::no $TAG build on latest/edge after two hours for:$missing"
+              exit 1
+            fi
+            echo "Still waiting for:$missing"
+            sleep 60
+          done
+          echo "Found:"
+          cat "$RUNNER_TEMP/revisions"
+
+      - name: Release to ${{ env.CHANNEL }}
+        if: env.DRY_RUN != 'true'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          sudo snap install snapcraft --classic
+          while read -r arch version revision; do
+            echo "Releasing $SNAP $version ($arch, revision $revision) to $CHANNEL"
+            snapcraft release "$SNAP" "$revision" "$CHANNEL"
+          done < "$RUNNER_TEMP/revisions"
+          snapcraft status "$SNAP"
