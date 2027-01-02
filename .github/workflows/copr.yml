@@ -119,7 +119,20 @@ jobs:
             echo "::error::the COPR_CONFIG secret is not set"
             exit 1
           fi
+          for key in username token; do
+            if ! printf '%s\n' "$COPR_CONFIG" | grep -q "^[[:space:]]*${key}[[:space:]]*="; then
+              echo "::error::COPR_CONFIG has no '$key = ...' line: paste the whole text from https://copr.fedorainfracloud.org/api/"
+              exit 1
+            fi
+          done
           install -d -m 700 ~/.config
-          (umask 077 && printf '%s\n' "$COPR_CONFIG" > ~/.config/copr)
+          umask 077 # the file holds the token
+          (
+            # Copying from the web page easily leaves out the first line.
+            if ! printf '%s\n' "$COPR_CONFIG" | grep -q '^[[:space:]]*\[copr-cli\]'; then
+              echo "[copr-cli]"
+            fi
+            printf '%s\n' "$COPR_CONFIG"
+          ) > ~/.config/copr
           # Waits for the build, and fails if it fails on any Fedora release.
           copr-cli build "$COPR_PROJECT" "$RUNNER_TEMP"/srpm/*.src.rpm
