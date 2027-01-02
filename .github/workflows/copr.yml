@@ -4,7 +4,8 @@ name: COPR
 # manual run naming a tag), it makes sure the release has ltui-<tag>.tar.gz
 # (see release-tarball.yml), builds a source RPM from rpm/ltui.spec on the
 # default branch and submits it with copr-cli, which waits for COPR to build
-# it for the project's Fedora releases.
+# it for the project's Fedora releases. The source RPM and the built RPMs (one
+# per Fedora release) are then attached to the release.
 #
 # If the spec's Version is not the tag yet, the build sets it (Release 1) and
 # adds a "New upstream release" changelog entry (not committed back).
@@ -112,6 +113,7 @@ jobs:
 
       - name: Submit to COPR
         if: env.DRY_RUN != 'true'
+        shell: bash # for pipefail: copr-cli's failure must fail the step
         env:
           COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
         run: |
@@ -135,4 +137,37 @@ jobs:
             printf '%s\n' "$COPR_CONFIG"
           ) > ~/.config/copr
           # Waits for the build, and fails if it fails on any Fedora release.
-          copr-cli build "$COPR_PROJECT" "$RUNNER_TEMP"/srpm/*.src.rpm
+          copr-cli build "$COPR_PROJECT" "$RUNNER_TEMP"/srpm/*.src.rpm | tee "$RUNNER_TEMP/copr.log"
+          build=$(sed -n 's/^Created builds: \([0-9]*\).*/\1/p' "$RUNNER_TEMP/copr.log")
+          [ -n "$build" ] || { echo "::error::no build id in copr-cli's output"; exit 1; }
+          echo "COPR_BUILD=$build" >> "$GITHUB_ENV"
+
+      - name: Collect the RPMs
+        if: env.DRY_RUN != 'true'
+        run: |
+          copr-cli download-build --rpms --dest "$RUNNER_TEMP/results" "$COPR_BUILD"
+          assets=$RUNNER_TEMP/assets
+          mkdir -p "$assets"
+          cp "$RUNNER_TEMP"/srpm/*.src.rpm "$assets/"
+          # Noarch: each Fedora release's architectures built the same file name.
+          find "$RUNNER_TEMP/results" -name '*.noarch.rpm' | sort | while read -r rpm; do
+            [ -e "$assets/$(basename "$rpm")" ] || cp "$rpm" "$assets/"
+          done
+          ls -l "$assets"
+
+      - uses: actions/upload-artifact@v7
+        if: env.DRY_RUN != 'true'
+        with:
+          name: fedora-packages
+          path: ${{ runner.temp }}/assets/*.rpm
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/attach-to-release.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+      artifact: fedora-packages

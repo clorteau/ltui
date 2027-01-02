@@ -4,7 +4,8 @@ name: PPA
 # On a published release (or a manual run naming a tag), it makes sure the
 # release has ltui-<tag>.tar.gz (see release-tarball.yml), builds one source
 # package per Ubuntu release with ubuntu/build-source.sh, using the packaging
-# from the default branch, signs them and uploads them with dput.
+# from the default branch, signs them and uploads them with dput. Then it
+# waits for Launchpad to build them and attaches the .debs to the release.
 #
 # If ubuntu/debian/changelog has no entry for the tag yet, a "New upstream
 # release" entry <tag>-0ppa1 is added for the build (not committed back).
@@ -55,6 +56,8 @@ jobs:
     needs: tarball
     runs-on: ubuntu-latest
     container: ubuntu:26.04
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       VERSION_INPUT: ${{ inputs.version }}
@@ -105,9 +108,16 @@ jobs:
           head -6 "$changelog"
 
       - name: Build the source packages
+        shell: bash # for pipefail: a failed build must fail the step
         run: |
           # shellcheck disable=SC2086 # SERIES is a list
           ubuntu/build-source.sh $SERIES | tee "$RUNNER_TEMP/changes"
+
+      - name: List the versions
+        id: versions
+        run: |
+          versions=$(sed -n 's|.*/ltui_\(.*\)_source\.changes$|\1|p' "$RUNNER_TEMP/changes" | tr '\n' ' ')
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
 
       - name: Sign the source packages
         env:
@@ -153,3 +163,36 @@ jobs:
           while read -r changes; do
             dput --no-upload-log $simulate "$PPA" "$changes"
           done < "$RUNNER_TEMP/changes"
+
+  debs:
+    needs: upload
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      PPA: ${{ vars.PPA || 'ppa:northern-lights/ltui' }}
+      VERSIONS: ${{ needs.upload.outputs.versions }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Launchpad builds an upload in minutes to hours; this waits up to three.
+      - name: Wait for Launchpad's builds
+        run: |
+          # shellcheck disable=SC2086 # VERSIONS is a list
+          python3 .github/scripts/launchpad_debs.py "$PPA" "$RUNNER_TEMP/debs" $VERSIONS
+
+      - name: Attach the .debs to the release
+        run: |
+          cd "$RUNNER_TEMP/debs"
+          # GitHub may rewrite special characters in asset names: give them plain
+          # ones, e.g. ltui_1.1.0-0ppa1~26.04_all.deb -> ltui_1.1.0-0ppa1-ubuntu26.04_all.deb.
+          shopt -s nullglob
+          for deb in *~*.deb; do
+            mv "$deb" "${deb//\~/-ubuntu}"
+          done
+          ls -l
+          gh release upload "$TAG" ./*.deb --repo "$GITHUB_REPOSITORY" --clobber

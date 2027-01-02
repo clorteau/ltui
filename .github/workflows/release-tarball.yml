@@ -1,9 +1,10 @@
 name: Release tarball
 
-# Called by the AUR and PPA workflows: makes sure the GitHub release has
+# Called by the AUR, PPA and COPR workflows: makes sure the GitHub release has
 # ltui-<tag>.tar.gz (building and attaching it if missing), checks the version
-# inside it, and returns its SHA-256. Runs for the same tag take turns, so two
-# callers never attach two different tarballs.
+# inside it, and returns its SHA-256; then attaches a wheel built from it if the
+# release has none. Runs for the same tag take turns, so two callers never
+# attach two different tarballs.
 
 on:
   workflow_call:
@@ -54,7 +55,6 @@ jobs:
           ref: ${{ inputs.tag }}
 
       - uses: actions/setup-python@v7
-        if: steps.present.outputs.found == 'false'
         with:
           python-version: "3.14"
 
@@ -80,3 +80,16 @@ jobs:
             exit 1
           fi
           echo "sha256=$(sha256sum "ltui-$TAG.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Attach a wheel if the release lacks one
+        run: |
+          wheel="ltui-$TAG-py3-none-any.whl"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+              | grep -qx "$wheel"; then
+            echo "The release has $wheel"
+            exit 0
+          fi
+          # Built from the released tarball, so that the two always match.
+          python -m pip wheel --disable-pip-version-check --no-deps \
+            --wheel-dir "$RUNNER_TEMP/wheel" "$RUNNER_TEMP/asset/ltui-$TAG.tar.gz"
+          gh release upload "$TAG" "$RUNNER_TEMP/wheel/$wheel" --repo "$GITHUB_REPOSITORY"

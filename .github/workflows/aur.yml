@@ -4,7 +4,8 @@ name: AUR
 # manual run naming a tag), it makes sure the release has ltui-<tag>.tar.gz
 # (release-tarball.yml builds and attaches it if missing), then sets pkgver
 # and sha256sums in aur/PKGBUILD from the default branch, regenerates .SRCINFO,
-# test-builds the package, and pushes both files to the AUR.
+# test-builds the package, pushes both files to the AUR, and attaches the built
+# package (ltui-<version>-any.pkg.tar.zst) to the release.
 #
 # Needs the repository secret AUR_SSH_PRIVATE_KEY: a private key whose public
 # half is registered in the AUR account that maintains ltui.
@@ -109,3 +110,18 @@ jobs:
           fi
           git commit -m "Update to $TAG"
           git push origin HEAD:master
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch-package
+          path: /home/builder/pkg/*.pkg.tar.zst
+          if-no-files-found: error
+
+  attach:
+    needs: aur
+    permissions:
+      contents: write
+    uses: ./.github/workflows/attach-to-release.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+      artifact: arch-package

@@ -4,7 +4,8 @@ name: Snap
 # itself, from the GitHub repository linked to the snap, and puts every build
 # on latest/edge. On a published release (or a manual run naming a tag), this
 # waits until latest/edge has a build of that version for every architecture
-# in snap/snapcraft.yaml, then releases those revisions to the chosen channel.
+# in snap/snapcraft.yaml, then releases those revisions to the chosen channel
+# and attaches their .snap files to the release.
 #
 # The store knows a build's version, not its commit: edge holds the latest
 # build of main, so commits pushed after the release, before the store built
@@ -45,6 +46,8 @@ jobs:
   promote:
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    permissions:
+      contents: write # to attach the snaps to the release
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       CHANNEL: ${{ inputs.channel || 'stable' }}
@@ -113,3 +116,26 @@ jobs:
             snapcraft release "$SNAP" "$revision" "$CHANNEL"
           done < "$RUNNER_TEMP/revisions"
           snapcraft status "$SNAP"
+
+      - name: Attach the snaps to the release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          info=$(curl -fsS -H 'Snap-Device-Series: 16' \
+            "https://api.snapcraft.io/v2/snaps/info/$SNAP?fields=version,revision,download")
+          mkdir -p "$RUNNER_TEMP/snaps"
+          while read -r arch version revision; do
+            # shellcheck disable=SC2046 # two words: the URL and its SHA3-384
+            set -- $(printf '%s' "$info" | jq -r --arg a "$arch" --argjson r "$revision" \
+              'first(."channel-map"[] | select(.channel.architecture == $a and .revision == $r))
+               | "\(.download.url) \(.download."sha3-384")"')
+            file="$RUNNER_TEMP/snaps/${SNAP}_${version}_${arch}.snap"
+            curl -fsSL -o "$file" "$1"
+            if [ "$(openssl dgst -sha3-384 -r "$file" | cut -d' ' -f1)" != "$2" ]; then
+              echo "::error::$(basename "$file") does not match the store's checksum"
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/revisions"
+          ls -l "$RUNNER_TEMP/snaps"
+          gh release upload "$TAG" "$RUNNER_TEMP"/snaps/*.snap --repo "$GITHUB_REPOSITORY" --clobber

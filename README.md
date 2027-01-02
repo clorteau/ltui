@@ -58,6 +58,11 @@ the web interface offers, driven entirely from the keyboard (the mouse works too
 
 ## Install
 
+Each [release](https://github.com/clorteau/ltui/releases) also carries its
+packages as files: the Arch package, the Fedora RPMs, the Ubuntu `.deb`s, the
+snaps, the Windows installer, the wheel and the source tarball. Installing
+through the repositories below keeps ltui up to date.
+
 ### Arch Linux
 
 Use your favorite AUR package manager. For instance, with `yay`:
@@ -96,10 +101,10 @@ The package carries its own copies of Textual, Rich and textual-image, which
 are newer than Ubuntu's; they are used by ltui only, and leave the system's
 versions untouched.
 
-On Debian testing, download the Ubuntu 26.04 `.deb` from the PPA's
-[package list](https://launchpad.net/~northern-lights/+archive/ubuntu/ltui/+packages)
-and install it with `sudo apt install ./ltui_*_all.deb`. It is not updated
-automatically: repeat this for new versions. Debian 13 (trixie) is not
+On Debian testing, download `ltui_<version>-ubuntu26.04_all.deb` from the
+[latest release](https://github.com/clorteau/ltui/releases/latest) and install
+it with `sudo apt install ./ltui_*_all.deb`. It is not updated automatically:
+repeat this for new versions. Debian 13 (trixie) is not
 supported: its Pygments is too old for Textual.
 
 ### Snap

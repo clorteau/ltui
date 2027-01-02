@@ -1,0 +1,36 @@
+name: Attach to release
+
+# Attaches the files of an artifact uploaded earlier in the calling run to a
+# release, replacing files of the same name. Used by the packaging workflows
+# whose builds run in containers without the gh CLI.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag
+        type: string
+        required: true
+      artifact:
+        description: Name of the artifact whose files to attach
+        type: string
+        required: true
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: assets
+
+      - name: Attach the files
+        run: |
+          ls -l assets
+          gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber
