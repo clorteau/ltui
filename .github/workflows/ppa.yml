@@ -32,7 +32,7 @@ on:
         required: false
         default: resolute stonking
       dry_run:
-        description: Build and sign, but do not upload
+        description: Build, sign and check with dput --simulate, but do not upload
         type: boolean
         default: false
 
@@ -143,10 +143,13 @@ jobs:
 
       - name: Upload to the PPA
         run: |
+          # dput checks the signatures first: it needs the keyring they were made with.
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          simulate=
           if [ "$DRY_RUN" = true ]; then
-            echo "Dry run: not uploading to $PPA"
-            exit 0
+            echo "Dry run: checking, not uploading to $PPA"
+            simulate=--simulate
           fi
           while read -r changes; do
-            dput --no-upload-log "$PPA" "$changes"
+            dput --no-upload-log $simulate "$PPA" "$changes"
           done < "$RUNNER_TEMP/changes"
